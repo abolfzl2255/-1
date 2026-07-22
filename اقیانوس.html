@@ -1,0 +1,2375 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>برنامه هفتگی - اکوسیستم اقیانوس وحشی</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700;900&display=swap');
+
+        /* --- تعریف متغیرهای رنگی برای سوئیچ راحت تم (CSS Variables) --- */
+        :root {
+            /* تم روز (Light Mode) - پیش‌فرض سیستم */
+            --bg-radial: radial-gradient(circle, #e2f0fd 0%, #c5dbee 100%);
+            --text-main: #0a192f;
+            --text-sub: #4a5568;
+            --pane-bg: rgba(255, 255, 255, 0.65);
+            --pane-border: rgba(10, 25, 47, 0.08);
+            --card-bg: rgba(10, 25, 47, 0.03);
+            --card-border: rgba(10, 25, 47, 0.06);
+            --card-hover-bg: rgba(10, 25, 47, 0.08);
+            --shark-rect-bg: rgba(10, 25, 47, 0.05);
+            --bottles-border: rgba(10, 25, 47, 0.15);
+            --notes-bg: rgba(255, 255, 255, 0.5);
+            --btn-glass-bg: rgba(255, 255, 255, 0.6);
+            --active-day-bg: rgba(10, 25, 47, 0.1);
+            --text-on-active: #0a192f;
+            --shadow-main: 0 30px 60px rgba(0, 0, 0, 0.15);
+        }
+
+        /* --- تعریف رنگ‌ها برای حالت شب (Dark Mode) --- */
+        .dark-mode {
+            --bg-radial: radial-gradient(circle, #050b18 0%, #010308 100%);
+            --text-main: #e2f0fd;
+            --text-sub: #8da2bb;
+            --pane-bg: rgba(10, 25, 47, 0.75);
+            --pane-border: rgba(130, 190, 255, 0.15);
+            --card-bg: rgba(130, 190, 255, 0.02);
+            --card-border: rgba(130, 190, 255, 0.06);
+            --card-hover-bg: rgba(130, 190, 255, 0.08);
+            --shark-rect-bg: rgba(3, 10, 24, 0.4);
+            --bottles-border: rgba(165, 216, 243, 0.3);
+            --notes-bg: rgba(3, 10, 24, 0.4);
+            --btn-glass-bg: rgba(10, 25, 47, 0.6);
+            --active-day-bg: rgba(130, 190, 255, 0.1);
+            --text-on-active: #ffffff;
+            --shadow-main: 0 30px 60px rgba(0, 0, 0, 0.9);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not(.light-mode-forced) body {
+                --bg-radial: radial-gradient(circle, #050b18 0%, #010308 100%);
+                --text-main: #e2f0fd;
+                --text-sub: #8da2bb;
+                --pane-bg: rgba(10, 25, 47, 0.75);
+                --pane-border: rgba(130, 190, 255, 0.15);
+                --card-bg: rgba(130, 190, 255, 0.02);
+                --card-border: rgba(130, 190, 255, 0.06);
+                --card-hover-bg: rgba(130, 190, 255, 0.08);
+                --shark-rect-bg: rgba(3, 10, 24, 0.4);
+                --bottles-border: rgba(165, 216, 243, 0.3);
+                --notes-bg: rgba(3, 10, 24, 0.4);
+                --btn-glass-bg: rgba(10, 25, 47, 0.6);
+                --active-day-bg: rgba(130, 190, 255, 0.1);
+                --text-on-active: #ffffff;
+                --shadow-main: 0 30px 60px rgba(0, 0, 0, 0.9);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Vazirmatn', sans-serif;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background: var(--bg-radial);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            padding: 20px;
+            transition: background 0.5s ease, color 0.5s ease;
+        }
+
+        #canvas-aquarium {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: auto;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1100px;
+            height: 85vh;
+            max-height: 850px;
+            min-height: 550px;
+            background: var(--pane-bg);
+            border-radius: 30px;
+            backdrop-filter: blur(25px) saturate(150%);
+            -webkit-backdrop-filter: blur(25px) saturate(150%);
+            border: 1px solid var(--pane-border);
+            box-shadow: var(--shadow-main), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            z-index: 10;
+            overflow: hidden;
+            display: flex;
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(1);
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), 
+                        transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.5s ease, border 0.5s ease, box-shadow 0.5s ease;
+            transform-origin: center center;
+        }
+
+        .app-container.hidden-pane {
+            opacity: 0 !important;
+            transform: translate(-50%, -50%) scale(0.01) !important;
+            pointer-events: none;
+        }
+
+        .zen-control-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(10, 25, 47, 0.6);
+            border: 1px solid rgba(130, 190, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 12px;
+            border-radius: 50%;
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s;
+        }
+
+        .zen-control-btn:hover {
+            background: rgba(130, 190, 255, 0.2);
+            border-color: #a5d8f3;
+            transform: scale(1.08);
+        }
+
+        .theme-toggle-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: var(--btn-glass-bg);
+            border: 1px solid var(--pane-border);
+            backdrop-filter: blur(10px);
+            padding: 12px;
+            border-radius: 50%;
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+
+        .theme-toggle-btn:hover {
+            transform: scale(1.08);
+            background: var(--card-hover-bg);
+        }
+
+        .pane {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .pane-main {
+            width: 45%;
+            border-left: 1px solid var(--pane-border);
+            overflow-y: auto;
+        }
+
+        .pane-detail {
+            width: 55%;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .pane::-webkit-scrollbar {
+            width: 4px;
+        }
+        .pane::-webkit-scrollbar-thumb {
+            background: var(--bottles-border);
+            border-radius: 4px;
+        }
+
+        .chart-header-wrapper {
+            display: flex;
+            background: rgba(130, 190, 255, 0.03);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 15px;
+            align-items: center;
+            margin-bottom: 25px;
+            gap: 15px;
+            position: relative;
+        }
+
+        .chart-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .circular-chart {
+            width: 80px;
+            height: 80px;
+        }
+
+        .circle-bg {
+            fill: none;
+            stroke: var(--shark-rect-bg);
+            stroke-width: 3.8;
+        }
+
+        .circle {
+            fill: none;
+            stroke: #a5d8f3;
+            stroke-width: 3.8;
+            stroke-linecap: round;
+            transition: stroke-dasharray 0.6s ease;
+        }
+
+        .percentage {
+            fill: var(--text-main);
+            font-size: 8px;
+            font-weight: 900;
+            text-anchor: middle;
+        }
+
+        .progress-shark-container {
+            width: 85px;
+            height: 85px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--notes-bg);
+            border-radius: 20px;
+            border: 1px solid var(--bottles-border);
+            overflow: hidden;
+        }
+
+        .progress-shark-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        @keyframes wave-arm {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-18deg); }
+        }
+
+        .animate-wave {
+            animation: wave-arm 0.6s ease-in-out infinite;
+            transform-origin: 75px 72px;
+        }
+
+        .chart-info {
+            flex-grow: 1;
+        }
+
+        .chart-info h3 {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .chart-info p {
+            font-size: 11px;
+            color: var(--text-sub);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            font-size: 24px;
+            font-weight: 900;
+            margin-bottom: 5px;
+            color: var(--text-main);
+        }
+
+        header p {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .editor-toggle-btn {
+            background: var(--btn-glass-bg);
+            border: 1px solid var(--pane-border);
+            padding: 10px;
+            border-radius: 12px;
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .editor-toggle-btn:hover {
+            background: var(--card-hover-bg);
+            transform: scale(1.05);
+        }
+
+        .editor-toggle-btn.active {
+            background: #ffb300;
+            color: #030914;
+            border-color: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 179, 0, 0.4);
+        }
+
+        .days-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .day-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 15px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease, background 0.5s ease, border 0.5s ease;
+        }
+
+        .day-card:hover {
+            background: var(--card-hover-bg);
+            transform: translateY(-1px);
+        }
+
+        .day-card.active {
+            background: var(--active-day-bg);
+            border-color: #a5d8f3;
+        }
+
+        .day-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .day-summary {
+            font-size: 11px;
+            color: var(--text-sub);
+            margin-top: 3px;
+            outline: none;
+        }
+
+        .edit-mode .day-summary {
+            background: var(--card-hover-bg);
+            border: 1px dashed #a5d8f3;
+            padding: 4px 8px;
+            border-radius: 6px;
+            color: var(--text-main);
+        }
+
+        .detail-placeholder {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: var(--text-sub);
+            text-align: center;
+            gap: 15px;
+        }
+
+        .detail-placeholder svg {
+            width: 80px;
+            height: 80px;
+            opacity: 0.2;
+            color: var(--text-sub);
+        }
+
+        .detail-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+        }
+
+        .back-btn {
+            display: none;
+            background: var(--btn-glass-bg);
+            border: 1px solid var(--pane-border);
+            padding: 8px 15px;
+            border-radius: 12px;
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .back-btn:hover {
+            background: var(--card-hover-bg);
+        }
+
+        .detail-title {
+            font-size: 22px;
+            font-weight: 900;
+            border-bottom: 2px solid #a5d8f3;
+            padding-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .section-box {
+            background: rgba(10, 25, 47, 0.05);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .dark-mode .section-box {
+            background: rgba(10, 25, 47, 0.15);
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            border-right: 3px solid #a5d8f3;
+            padding-right: 8px;
+            color: #a5d8f3;
+        }
+
+        .task-item {
+            background: rgba(130, 190, 255, 0.01);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .task-item:hover {
+            background: var(--card-hover-bg);
+        }
+
+        .task-item.completed {
+            opacity: 0.55;
+        }
+
+        .task-text {
+            font-size: 13px;
+            color: var(--text-main);
+            flex-grow: 1;
+            margin-left: 10px;
+            outline: none;
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--bottles-border);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .task-item.completed .checkbox {
+            background: #a5d8f3;
+            border-color: #a5d8f3;
+        }
+
+        .task-item.completed .checkbox::after {
+            content: "✓";
+            color: #030914;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .delete-task-btn {
+            background: none;
+            border: none;
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            display: none;
+        }
+
+        .edit-mode .delete-task-btn {
+            display: inline-block;
+        }
+
+        .add-task-btn {
+            background: rgba(130, 190, 255, 0.03);
+            border: 1px dashed var(--bottles-border);
+            color: #a5d8f3;
+            padding: 10px;
+            border-radius: 12px;
+            width: 100%;
+            cursor: pointer;
+            font-size: 12px;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .edit-mode .add-task-btn {
+            display: flex;
+        }
+
+        .water-tracker {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            padding: 15px 0;
+        }
+
+        .bottle-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .bottle {
+            width: 55px;
+            height: 110px;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        .bottle-container:hover .bottle {
+            transform: scale(1.05);
+        }
+
+        .bottle-cap-assembly {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 44px;
+            height: 24px;
+            z-index: 5;
+        }
+
+        .cap-base {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 14px;
+            background: #2a2e35;
+            border-radius: 4px 4px 1px 1px;
+            border: 1px solid #1a1c20;
+        }
+
+        .cap-top-screw {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            width: 20px;
+            height: 10px;
+            background: #1a1c20;
+            border-radius: 3px 3px 0 0;
+        }
+
+        .cap-straw {
+            position: absolute;
+            top: -4px;
+            right: 6px;
+            width: 6px;
+            height: 12px;
+            background: #2a2e35;
+            transform: rotate(15deg);
+            border-radius: 2px;
+        }
+
+        .cap-handle {
+            position: absolute;
+            top: 6px;
+            left: -8px;
+            width: 32px;
+            height: 10px;
+            background: #2a2e35;
+            border: 1.5px solid #1a1c20;
+            border-radius: 4px;
+            transform: rotate(-22deg);
+            transform-origin: right center;
+            z-index: 6;
+        }
+
+        .cap-hinge {
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 6px;
+            background: #4a505a;
+            border-radius: 50%;
+            z-index: 7;
+        }
+
+        .bottle-body {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 88px;
+            background: #1e2229;
+            border: 2px solid var(--bottles-border);
+            border-radius: 8px 8px 16px 16px;
+            overflow: hidden;
+            box-shadow: inset -5px 0 10px rgba(0,0,0,0.4), 
+                        inset 5px 0 10px rgba(255,255,255,0.05);
+            transition: border-color 0.4s ease;
+        }
+
+        .water-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(180deg, rgba(165, 216, 243, 0.85) 0%, rgba(49, 130, 206, 0.9) 100%);
+            transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 15px rgba(165, 216, 243, 0.5);
+        }
+
+        .bottle-logo {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.15);
+            clip-path: polygon(50% 0%, 80% 30%, 100% 70%, 80% 100%, 20% 100%, 0% 70%, 20% 30%);
+            transition: background-color 0.4s ease;
+        }
+
+        .bottle-container.active .bottle-body {
+            border-color: #a5d8f3;
+            box-shadow: 0 0 12px rgba(165, 216, 243, 0.25);
+        }
+
+        .bottle-container.active .water-fill {
+            height: 90%;
+        }
+
+        .bottle-container.active .bottle-logo {
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .bottle-label {
+            font-size: 11px;
+            color: var(--text-sub);
+            transition: color 0.3s ease;
+        }
+
+        .bottle-container.active .bottle-label {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        .notes-area {
+            width: 100%;
+            height: 110px;
+            background: var(--notes-bg);
+            border: 1px dashed var(--card-border);
+            border-radius: 12px;
+            padding: 12px;
+            color: var(--text-main);
+            font-size: 13px;
+            resize: none;
+            outline: none;
+            transition: background 0.5s ease, border 0.5s ease;
+        }
+
+        /* --- استایل اختصاصی پنجره شیشه‌ای لیست خرید (لاک‌پشت) --- */
+        .shopping-modal-container {
+            width: 90%;
+            max-width: 550px;
+            height: 75vh;
+            max-height: 650px;
+            background: var(--pane-bg);
+            border-radius: 30px;
+            backdrop-filter: blur(25px) saturate(150%);
+            -webkit-backdrop-filter: blur(25px) saturate(150%);
+            border: 1px solid var(--pane-border);
+            box-shadow: var(--shadow-main), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            z-index: 1000;
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+            overflow: hidden;
+        }
+
+        .shopping-modal-container.active {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .shopping-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .shopping-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--text-main);
+        }
+
+        .shopping-close-btn {
+            background: var(--btn-glass-bg);
+            border: 1px solid var(--pane-border);
+            color: var(--text-main);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .shopping-close-btn:hover {
+            transform: scale(1.1);
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+        }
+
+        .shopping-input-wrapper {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .shopping-input {
+            flex-grow: 1;
+            background: var(--notes-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .shopping-input:focus {
+            border-color: #a5d8f3;
+            box-shadow: 0 0 10px rgba(165, 216, 243, 0.2);
+        }
+
+        .shopping-add-btn {
+            background: #2ec4b6;
+            border: none;
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .shopping-add-btn:hover {
+            background: #20988d;
+            transform: translateY(-2px);
+        }
+
+        .shopping-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-left: 5px;
+        }
+
+        .shopping-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .shopping-list::-webkit-scrollbar-thumb {
+            background: var(--bottles-border);
+            border-radius: 4px;
+        }
+
+        .shop-item {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .shop-item:hover {
+            background: var(--card-hover-bg);
+        }
+
+        .shop-item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-grow: 1;
+        }
+
+        .shop-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--bottles-border);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .shop-item.checked .shop-checkbox {
+            background: #2ec4b6;
+            border-color: #2ec4b6;
+        }
+
+        .shop-item.checked .shop-checkbox::after {
+            content: "✓";
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .shop-text {
+            font-size: 14px;
+            color: var(--text-main);
+            transition: all 0.3s;
+        }
+
+        .shop-item.checked .shop-text {
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+
+        .shop-del-btn {
+            background: none;
+            border: none;
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px;
+            opacity: 0.6;
+            transition: all 0.3s;
+        }
+
+        .shop-del-btn:hover {
+            opacity: 1;
+            transform: scale(1.2);
+        }
+
+        .shopping-footer {
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-sub);
+            border-top: 1px solid var(--card-border);
+            padding-top: 12px;
+        }
+
+        .clear-all-btn {
+            background: none;
+            border: none;
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .clear-all-btn:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 850px) {
+            .app-container {
+                height: 90vh;
+                max-width: 480px;
+            }
+
+            .pane-main {
+                width: 100%;
+                border-left: none;
+            }
+
+            .pane-detail {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                background: var(--pane-bg);
+                backdrop-filter: blur(30px);
+                z-index: 15;
+                transform: translateX(100%);
+                opacity: 0;
+                pointer-events: none;
+                transition: transform 0.5s ease, opacity 0.5s ease, background 0.5s ease;
+            }
+
+            .pane-detail.active {
+                transform: translateX(0);
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+            .back-btn {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- بوم اصلی شبیه‌ساز اقیانوس -->
+    <canvas id="canvas-aquarium"></canvas>
+
+    <!-- دکمه ریلکسیشن / چیل (مخفی و نمایان کننده پنل) در گوشه راست -->
+    <button class="zen-control-btn" id="zen-btn" onclick="toggleZenMode()" title="حالت تماشا / چیل">👁️</button>
+
+    <!-- دکمه کنترل دستی تم (شب/روز) در گوشه چپ -->
+    <button class="theme-toggle-btn" id="theme-toggle" onclick="toggleThemeManual()" title="تغییر حالت شب/روز">🌙</button>
+
+    <!-- پنل اصلی برنامه هفتگی -->
+    <div class="app-container" id="app-panel">
+        <div class="pane pane-main">
+            <header>
+                <div>
+                    <h1>برنامه‌ریزی هفتگی</h1>
+                    <p>مدیریت هوشمند اهداف در ژرفای اقیانوس</p>
+                </div>
+                <div class="header-actions">
+                    <button class="editor-toggle-btn" id="generator-btn" onclick="generateSmartRoutine()" title="برنامه‌ریزی هوشمند هفته">
+                        <span>🎲</span>
+                    </button>
+                    <button class="editor-toggle-btn" id="editor-btn" onclick="toggleEditorMode()" title="حالت ویرایش دستی">
+                        <span id="editor-icon">✏️</span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="chart-header-wrapper">
+                <div class="chart-container">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path id="progress-circle" class="circle" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <text x="18" y="20.35" class="percentage" id="progress-text">0%</text>
+                    </svg>
+                </div>
+
+                <div class="progress-shark-container" title="وضعیت روحی کوسه بر اساس پیشرفت شما">
+                    <svg class="progress-shark-svg" id="helper-shark" viewBox="0 0 100 100">
+                        <path d="M50,42 Q50,15 44,18 Q49,15 54,42 Z" fill="#9cb1c9" stroke="#5a738d" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M22,76 C20,38 32,28 50,28 C68,28 80,38 78,76 C78,82 22,82 22,76 Z" fill="#9cb1c9" stroke="#5a738d" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M22.5,76 C22.5,58 35,46 50,46 C65,46 77.5,58 77.5,76 C77.5,82 22.5,82 22.5,76 Z" fill="#ffffff" stroke="#5a738d" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M25,62 Q28,63 27,66" fill="none" stroke="#5a738d" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M24,66 Q27,67 26,70" fill="none" stroke="#5a738d" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M23,70 Q26,71 25,74" fill="none" stroke="#5a738d" stroke-width="1.5" stroke-linecap="round"/>
+                        <circle cx="34" cy="51" r="3.5" fill="#1c2541"/>
+                        <circle cx="66" cy="51" r="3.5" fill="#1c2541"/>
+                        <circle cx="47.5" cy="53" r="0.8" fill="#5a738d"/>
+                        <circle cx="52.5" cy="53" r="0.8" fill="#5a738d"/>
+                        <path id="shark-mouth" d="M38,62 Q50,66 62,62" fill="none" stroke="#1c2541" stroke-width="2" stroke-linecap="round"/>
+                        <polygon id="shark-tooth-l" points="39,61 42,61 40.5,65" fill="#ffffff" stroke="#1c2541" stroke-width="1" style="display: none;"/>
+                        <polygon id="shark-tooth-r" points="58,61 61,61 59.5,65" fill="#ffffff" stroke="#1c2541" stroke-width="1" style="display: none;"/>
+                        <path d="M21,73 Q13,71 18,78" fill="#9cb1c9" stroke="#5a738d" stroke-width="2"/>
+                        <g id="shark-arm">
+                            <path d="M77,72 C80,71 88,57 93,54 C91,59 93,62 89,66 C91,69 88,72 84,74 Z" fill="#9cb1c9" stroke="#5a738d" stroke-width="2" stroke-linejoin="round"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="chart-info">
+                    <h3 id="chart-status-title">شروع مسیر</h3>
+                    <p id="chart-status-desc">کارهای امروز را انجام دهید تا پیشرفت کنید.</p>
+                </div>
+            </div>
+
+            <div class="days-list" id="days-list-container"></div>
+        </div>
+
+        <div class="pane pane-detail" id="detail-pane">
+            <div class="detail-placeholder" id="placeholder-view">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 8v4l3 3"/>
+                </svg>
+                <p>یک روز را از لیست انتخاب کنید تا برنامه‌ها فعال شوند.</p>
+            </div>
+
+            <div id="detail-content-wrapper" style="display: none; height: 100%; flex-direction: column;">
+                <div class="detail-header">
+                    <button class="back-btn" onclick="closeDetail()">&rarr; لیست روزها</button>
+                    <div class="detail-title" id="selected-day-title">-</div>
+                </div>
+
+                <div style="flex-grow: 1; overflow-y: auto; padding-bottom: 20px;">
+                    <div class="section-box">
+                        <div class="section-title"><span>برنامه‌های امروز</span></div>
+                        <div id="tasks-container"></div>
+                        <button class="add-task-btn" onclick="addNewTask()">
+                            <span>+ افزودن کار جدید</span>
+                        </button>
+                    </div>
+
+                    <div class="section-box">
+                        <div class="section-title">میزان مصرف آب امروز</div>
+                        <div class="water-tracker">
+                            <div class="bottle-container" onclick="toggleBottle(this)">
+                                <div class="bottle">
+                                    <div class="bottle-cap-assembly">
+                                        <div class="cap-straw"></div>
+                                        <div class="cap-top-screw"></div>
+                                        <div class="cap-handle"></div>
+                                        <div class="cap-base"><div class="cap-hinge"></div></div>
+                                    </div>
+                                    <div class="bottle-body">
+                                        <div class="water-fill"></div>
+                                        <div class="bottle-logo"></div>
+                                    </div>
+                                </div>
+                                <span class="bottle-label">بطری اول</span>
+                            </div>
+
+                            <div class="bottle-container" onclick="toggleBottle(this)">
+                                <div class="bottle">
+                                    <div class="bottle-cap-assembly">
+                                        <div class="cap-straw"></div>
+                                        <div class="cap-top-screw"></div>
+                                        <div class="cap-handle"></div>
+                                        <div class="cap-base"><div class="cap-hinge"></div></div>
+                                    </div>
+                                    <div class="bottle-body">
+                                        <div class="water-fill"></div>
+                                        <div class="bottle-logo"></div>
+                                    </div>
+                                </div>
+                                <span class="bottle-label">بطری دوم</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-box">
+                        <div class="section-title">یادداشت امروز</div>
+                        <textarea class="notes-area" id="day-notes" placeholder="نکات مهم را بنویسید..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🐢 پنجره جدید شیشه‌ای لیست خرید (لاک‌پشت) -->
+    <div class="shopping-modal-container" id="shopping-modal">
+        <div class="shopping-header">
+            <div class="shopping-title">
+                <span>🐢</span>
+                <span>لیست خرید و یادداشت اقیانوسی</span>
+            </div>
+            <button class="shopping-close-btn" onclick="closeShoppingModal()" title="بستن">✕</button>
+        </div>
+
+        <div class="shopping-input-wrapper">
+            <input type="text" class="shopping-input" id="shopping-input" placeholder="آیتم جدید بنویسید (مثلاً: شیر، میوه، دفتر...)" onkeypress="handleShoppingKeyPress(event)">
+            <button class="shopping-add-btn" onclick="addShoppingItem()">
+                <span>+</span>
+                <span>افزودن</span>
+            </button>
+        </div>
+
+        <div class="shopping-list" id="shopping-list-container"></div>
+
+        <div class="shopping-footer">
+            <span id="shopping-count-text">0 مورد ثبت شده</span>
+            <button class="clear-all-btn" onclick="clearAllShoppingItems()">پاک‌سازی همه</button>
+        </div>
+    </div>
+
+    <script>
+        // ========================================================
+        //  سیستم هوشمند مدیریت تم شب و روز
+        // ========================================================
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const htmlRoot = document.documentElement;
+
+        function updateThemeUI(isDark) {
+            if (isDark) {
+                htmlRoot.classList.add('dark-mode');
+                htmlRoot.classList.remove('light-mode-forced');
+                themeToggleBtn.innerText = "☀️";
+            } else {
+                htmlRoot.classList.remove('dark-mode');
+                htmlRoot.classList.add('light-mode-forced');
+                themeToggleBtn.innerText = "🌙";
+            }
+        }
+
+        function toggleThemeManual() {
+            const isCurrentlyDark = htmlRoot.classList.contains('dark-mode');
+            const newIsDark = !isCurrentlyDark;
+            updateThemeUI(newIsDark);
+            localStorage.setItem('user_theme_preference', newIsDark ? 'dark' : 'light');
+        }
+
+        function initializeTheme() {
+            const savedPref = localStorage.getItem('user_theme_preference');
+            const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedPref) {
+                updateThemeUI(savedPref === 'dark');
+            } else {
+                updateThemeUI(systemPrefersDark);
+            }
+        }
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+            if (!localStorage.getItem('user_theme_preference')) {
+                updateThemeUI(e.matches);
+            }
+        });
+
+        initializeTheme();
+
+        // ========================================================
+        //  منطق برنامه و دکمه جادویی برنامه‌ریزی خودکار (تاس 🎲)
+        // ========================================================
+
+        const noEquipmentExercises = [
+            'انجام حرکت پلانک شکم (۱ دقیقه) 🧘‍♂️',
+            'انجام ۲۰ حرکت شنای سوئدی فرم صحیح 💪',
+            'انجام ۲۵ حرکت اسکوات تقویت پا 🦵',
+            'انجام ۴۰ حرکت پروانه (هوازی سبک) 🏃‍♂️'
+        ];
+
+        function generateSmartRoutine() {
+            if (!confirm('آیا مطمئن هستید که می‌خواهید کل برنامه این هفته شما به صورت خودکار و هوشمند بازسازی شود؟ کارهای ثبت شده فعلی پاک خواهند شد.')) return;
+
+            const daysOfWeek = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+            const newWeeklyData = {};
+
+            daysOfWeek.forEach((day, index) => {
+                const tasks = [
+                    { name: 'مسواک صبح 🪥', completed: false },
+                    { name: 'خوردن جوانه گندم مغذی 🌾', completed: false },
+                    { name: 'خواندن کتاب (حداکثر ۱ ساعت) 📚', completed: false },
+                ];
+
+                if (index % 2 === 0) {
+                    tasks.push({ name: 'مرتب‌سازی و تمیز کردن اتاق 🧹', completed: false });
+                }
+
+                if (index % 2 === 1) {
+                    tasks.push({ name: 'ورزش هوازی با دوچرخه 🚲', completed: false });
+                } else {
+                    const randomNoEquip = noEquipmentExercises[Math.floor(Math.random() * noEquipmentExercises.length)];
+                    tasks.push({ name: randomNoEquip, completed: false });
+                }
+
+                tasks.push({ name: 'مسواک شب قبل از خواب 🌙', completed: false });
+
+                let summary = 'تمرکز روی سلامت بدنی و ذهنی';
+                if (index % 2 === 1) summary = 'روز چربی‌سوزی با دوچرخه سواری';
+                else if (index % 2 === 0) summary = 'تقویت عضلات میان‌تنه و نظافت اتاق';
+
+                newWeeklyData[day] = {
+                    summary: summary,
+                    tasks: tasks,
+                    notes: `نکات روز ${day}...`,
+                    bottles: [false, false]
+                };
+            });
+
+            weeklyData = newWeeklyData;
+            saveToLocalStorage();
+            renderDaysList();
+            if (currentActiveDay) {
+                selectDay(currentActiveDay);
+            } else {
+                updateOverallProgress();
+            }
+        }
+
+        const defaultData = {
+            'شنبه': { summary: 'تمرین بدون وسیله و نظافت اتاق', tasks: [{ name: 'مسواک صبح 🪥', completed: false }, { name: 'خوردن جوانه گندم مغذی 🌾', completed: false }, { name: 'خواندن کتاب (حداکثر ۱ ساعت) 📚', completed: false }, { name: 'مرتب‌سازی و تمیز کردن اتاق 🧹', completed: false }, { name: 'انجام حرکت پلانک شکم (۱ دقیقه) 🧘‍♂️', completed: false }, { name: 'مسواک شب قبل از خواب 🌙', completed: false }], notes: '', bottles: [false, false] },
+            'یکشنبه': { summary: 'روز چربی‌سوزی با دوچرخه سواری', tasks: [{ name: 'مسواک صبح 🪥', completed: false }, { name: 'خوردن جوانه گندم مغذی 🌾', completed: false }, { name: 'خواندن کتاب (حداکثر ۱ ساعت) 📚', completed: false }, { name: 'ورزش هوازی با دوچرخه 🚲', completed: false }, { name: 'مسواک شب قبل از خواب 🌙', completed: false }], notes: '', bottles: [false, false] },
+            'دوشنبه': { summary: 'تمرین بدون وسیله و نظافت اتاق', tasks: [{ name: 'مسواک صبح 🪥', completed: false }, { name: 'خوردن جوانه گندم مغذی 🌾', completed: false }, { name: 'خواندن کتاب (حداکثر ۱ ساعت) 📚', completed: false }, { name: 'مرتب‌سازی و تمیز کردن اتاق 🧹', completed: false }, { name: 'انجام ۲۵ حرکت اسکوات تقویت پا 🦵', completed: false }, { name: 'مسواک شب قبل از خواب 🌙', completed: false }], notes: '', bottles: [false, false] },
+            'سه شنبه': { summary: 'روز چربی‌سوزی با دوچرخه سواری', tasks: [{ name: 'مسواک صبح 🪥', completed: false }, { name: 'خوردن جوانه گندم مغذی 🌾', completed: false }, { name: 'خواندن کتاب (حداکثر ۱ ساعت) 📚', completed: false }, { name: 'ورزش هوازی با دوچرخه 🚲', completed: false }, { name: 'مسواک شب قبل از خواب 🌙', completed: false }], notes: '', bottles: [false, false] },
+            'چهارشنبه': { summary: 'تمرین بدون وسیله و نظافت اتاق', tasks: [{ name: 'مسواک صبح 🪥', completed: false }, { name: 'خوردن جوانه گندم مغذی 🌾', completed: false }, { name: 'خواندن کتاب (حداکثر ۱ ساعت) 📚', completed: false }, { name: 'مرتب‌سازی و تمیز کردن اتاق 🧹', completed: false }, { name: 'انجام ۲۰ حرکت شنای سوئدی فرم صحیح 💪', completed: false }, { name: 'مسواک شب قبل از خواب 🌙', completed: false }], notes: '', bottles: [false, false] },
+            'پنجشنبه': { summary: 'روز چربی‌سوزی با دوچرخه سواری', tasks: [{ name: 'مسواک صبح 🪥', completed: false }, { name: 'خوردن جوانه گندم مغذی 🌾', completed: false }, { name: 'خواندن کتاب (حداکثر ۱ ساعت) 📚', completed: false }, { name: 'ورزش هوازی با دوچرخه 🚲', completed: false }, { name: 'مسواک شب قبل از خواب 🌙', completed: false }], notes: '', bottles: [false, false] },
+            'جمعه': { summary: 'تمرین بدون وسیله و نظافت اتاق', tasks: [{ name: 'مسواک صبح 🪥', completed: false }, { name: 'خوردن جوانه گندم مغذی 🌾', completed: false }, { name: 'خواندن کتاب (حداکثر ۱ ساعت) 📚', completed: false }, { name: 'مرتب‌سازی و تمیز کردن اتاق 🧹', completed: false }, { name: 'انجام ۴۰ حرکت پروانه (هوازی سبک) 🏃‍♂️', completed: false }, { name: 'مسواک شب قبل از خواب 🌙', completed: false }], notes: '', bottles: [false, false] }
+        };
+
+        let weeklyData = JSON.parse(localStorage.getItem('ocean_weekly_planner'));
+        if (!weeklyData) {
+            weeklyData = defaultData;
+            localStorage.setItem('ocean_weekly_planner', JSON.stringify(weeklyData));
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('ocean_weekly_planner', JSON.stringify(weeklyData));
+        }
+
+        let currentActiveDay = null;
+        let isEditMode = false;
+        let isAppClosed = false; 
+        
+        const daysContainer = document.getElementById('days-list-container');
+        const panel = document.getElementById('app-panel');
+        
+        function renderDaysList() {
+            daysContainer.innerHTML = '';
+            Object.keys(weeklyData).forEach(day => {
+                const card = document.createElement('div');
+                card.className = `day-card ${currentActiveDay === day ? 'active' : ''}`;
+                card.id = `card-${day}`;
+                card.onclick = (e) => {
+                    if(e.target.classList.contains('day-summary')) return;
+                    selectDay(day);
+                };
+                card.innerHTML = `
+                    <div class="day-info">
+                        <span class="day-name">${day}</span>
+                        <div class="day-summary" contenteditable="${isEditMode}" id="sum-${day}" onblur="updateDaySummary('${day}', this)">${weeklyData[day].summary}</div>
+                    </div>
+                    <span style="font-size: 14px; color: #a5d8f3;">&larr;</span>
+                `;
+                daysContainer.appendChild(card);
+            });
+        }
+
+        function toggleEditorMode() {
+            isEditMode = !isEditMode;
+            const body = document.body;
+            const btn = document.getElementById('editor-btn');
+            if (isEditMode) {
+                body.classList.add('edit-mode');
+                btn.classList.add('active');
+            } else {
+                body.classList.remove('edit-mode');
+                btn.classList.remove('active');
+            }
+            renderDaysList();
+            if (currentActiveDay) renderTasks();
+        }
+
+        function toggleZenMode() {
+            isAppClosed = !isAppClosed;
+            const zenBtn = document.getElementById('zen-btn');
+            
+            if(isAppClosed) {
+                panel.classList.add('hidden-pane');
+                zenBtn.innerText = "👁️";
+                zenBtn.style.background = "rgba(255, 215, 0, 0.25)";
+                zenBtn.style.borderColor = "rgba(255, 215, 0, 0.4)";
+            } else {
+                panel.classList.remove('hidden-pane');
+                panel.style.left = "50%";
+                panel.style.top = "50%";
+                zenBtn.innerText = "👁️";
+                zenBtn.style.background = "rgba(10, 25, 47, 0.6)";
+                zenBtn.style.borderColor = "rgba(130, 190, 255, 0.2)";
+            }
+        }
+
+        function updateDaySummary(day, element) { 
+            weeklyData[day].summary = element.innerText; 
+            saveToLocalStorage(); 
+        }
+
+        function selectDay(day) {
+            currentActiveDay = day;
+            document.querySelectorAll('.day-card').forEach(c => c.classList.remove('active'));
+            document.getElementById(`card-${day}`).classList.add('active');
+            document.getElementById('placeholder-view').style.display = 'none';
+            document.getElementById('detail-content-wrapper').style.display = 'flex';
+            document.getElementById('detail-pane').classList.add('active');
+            document.getElementById('selected-day-title').innerText = day;
+            renderTasks();
+            document.getElementById('day-notes').value = weeklyData[day].notes;
+            document.getElementById('day-notes').oninput = (e) => { 
+                weeklyData[day].notes = e.target.value; 
+                saveToLocalStorage();
+            };
+            
+            const containers = document.querySelectorAll('.water-tracker .bottle-container');
+            containers.forEach((c, i) => {
+                c.classList.toggle('active', weeklyData[day].bottles[i]);
+            });
+            updateOverallProgress();
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('tasks-container');
+            container.innerHTML = '';
+            weeklyData[currentActiveDay].tasks.forEach((task, index) => {
+                const item = document.createElement('div');
+                item.className = `task-item ${task.completed ? 'completed' : ''}`;
+                item.onclick = () => { if(!isEditMode) toggleTask(index); };
+                item.innerHTML = `
+                    <button class="delete-task-btn" onclick="deleteTask(${index}); event.stopPropagation();">🗑️</button>
+                    <span class="task-text" contenteditable="${isEditMode}" onblur="updateTaskName(${index}, this)">${task.name}</span>
+                    <div class="checkbox"></div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function updateTaskName(index, element) { 
+            weeklyData[currentActiveDay].tasks[index].name = element.innerText; 
+            saveToLocalStorage(); 
+        }
+
+        function addNewTask() { 
+            weeklyData[currentActiveDay].tasks.push({ name: 'کار جدید...', completed: false }); 
+            renderTasks(); 
+            updateOverallProgress(); 
+            saveToLocalStorage(); 
+        }
+
+        function deleteTask(index) { 
+            weeklyData[currentActiveDay].tasks.splice(index, 1); 
+            renderTasks(); 
+            updateOverallProgress(); 
+            saveToLocalStorage(); 
+        }
+
+        function toggleTask(index) { 
+            weeklyData[currentActiveDay].tasks[index].completed = !weeklyData[currentActiveDay].tasks[index].completed; 
+            renderTasks(); 
+            updateOverallProgress(); 
+            saveToLocalStorage(); 
+        }
+
+        function toggleBottle(element) {
+            if(!currentActiveDay) return;
+            const index = Array.from(element.parentNode.children).indexOf(element);
+            element.classList.toggle('active');
+            weeklyData[currentActiveDay].bottles[index] = element.classList.contains('active');
+            updateOverallProgress();
+            saveToLocalStorage();
+        }
+
+        function closeDetail() { document.getElementById('detail-pane').classList.remove('active'); }
+
+        function updateOverallProgress() {
+            let total = 0, done = 0;
+            Object.keys(weeklyData).forEach(day => {
+                weeklyData[day].tasks.forEach(t => { total++; if(t.completed) done++; });
+                weeklyData[day].bottles.forEach(b => { total++; if(b) done++; });
+            });
+            const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+            document.getElementById('progress-circle').style.strokeDasharray = `${percent}, 100`;
+            document.getElementById('progress-text').textContent = `${percent}%`;
+
+            if (!currentActiveDay) return;
+
+            let dayTotal = 0, dayDone = 0;
+            weeklyData[currentActiveDay].tasks.forEach(t => { dayTotal++; if(t.completed) dayDone++; });
+            weeklyData[currentActiveDay].bottles.forEach(b => { dayTotal++; if(b) done++; });
+            const dayPercent = dayTotal > 0 ? Math.round((dayDone / dayTotal) * 100) : 0;
+
+            const mouth = document.getElementById('shark-mouth');
+            const toothL = document.getElementById('shark-tooth-l');
+            const toothR = document.getElementById('shark-tooth-r');
+            const sharkArm = document.getElementById('shark-arm');
+            const title = document.getElementById('chart-status-title');
+            const desc = document.getElementById('chart-status-desc');
+
+            if (dayPercent < 30) {
+                mouth.setAttribute('d', 'M38,66 Q50,57 62,66');
+                toothL.style.display = 'none';
+                toothR.style.display = 'none';
+                sharkArm.classList.remove('animate-wave');
+                title.innerText = "شروع مسیر";
+                desc.innerText = "کوسه منتظر تلاش شماست! کارهای امروز را تیک بزنید.";
+            } else if (dayPercent < 75) {
+                mouth.setAttribute('d', 'M38,61 Q50,66 62,61');
+                toothL.style.display = 'none';
+                toothR.style.display = 'none';
+                sharkArm.classList.remove('animate-wave');
+                title.innerText = "پیشرفت عالی!";
+                desc.innerText = "کوسه داره لبخند می‌زنه! همین‌طور ادامه دهید.";
+            } else {
+                mouth.setAttribute('d', 'M35,60 Q50,70 65,60');
+                toothL.style.display = 'block';
+                toothR.style.display = 'block';
+                sharkArm.classList.add('animate-wave');
+                title.innerText = "فوق‌العاده‌اید!";
+                desc.innerText = "کوسه از پیشرفت شما هیجان‌زده و بسیار خوشحال است!";
+            }
+        }
+
+        renderDaysList();
+        updateOverallProgress();
+
+        // ========================================================
+        //  🐢 مدیریت لیست خرید و یادداشت اقیانوسی (لاک‌پشت)
+        // ========================================================
+        let shoppingList = JSON.parse(localStorage.getItem('ocean_shopping_list')) || [
+            { text: 'آب معدنی', checked: false },
+            { name: 'مکمل ورزشی', checked: true }
+        ];
+
+        function saveShoppingList() {
+            localStorage.setItem('ocean_shopping_list', JSON.stringify(shoppingList));
+        }
+
+        function openShoppingModal() {
+            document.getElementById('shopping-modal').classList.add('active');
+            renderShoppingList();
+        }
+
+        function closeShoppingModal() {
+            document.getElementById('shopping-modal').classList.remove('active');
+        }
+
+        function renderShoppingList() {
+            const container = document.getElementById('shopping-list-container');
+            container.innerHTML = '';
+            
+            shoppingList.forEach((item, index) => {
+                const itemEl = document.createElement('div');
+                itemEl.className = `shop-item ${item.checked ? 'checked' : ''}`;
+                itemEl.onclick = () => toggleShoppingItem(index);
+                
+                itemEl.innerHTML = `
+                    <div class="shop-item-left">
+                        <div class="shop-checkbox"></div>
+                        <span class="shop-text">${item.text || item.name}</span>
+                    </div>
+                    <button class="shop-del-btn" onclick="deleteShoppingItem(${index}); event.stopPropagation();">🗑️</button>
+                `;
+                container.appendChild(itemEl);
+            });
+
+            const countText = document.getElementById('shopping-count-text');
+            const total = shoppingList.length;
+            const completed = shoppingList.filter(i => i.checked).length;
+            countText.innerText = `${total} مورد ثبت شده (${completed} خریداری شده)`;
+        }
+
+        function addShoppingItem() {
+            const input = document.getElementById('shopping-input');
+            const val = input.value.trim();
+            if(!val) return;
+
+            shoppingList.push({ text: val, checked: false });
+            saveShoppingList();
+            renderShoppingList();
+            input.value = '';
+        }
+
+        function handleShoppingKeyPress(e) {
+            if(e.key === 'Enter') addShoppingItem();
+        }
+
+        function toggleShoppingItem(index) {
+            shoppingList[index].checked = !shoppingList[index].checked;
+            saveShoppingList();
+            renderShoppingList();
+        }
+
+        function deleteShoppingItem(index) {
+            shoppingList.splice(index, 1);
+            saveShoppingList();
+            renderShoppingList();
+        }
+
+        function clearAllShoppingItems() {
+            if(shoppingList.length === 0) return;
+            if(confirm('آیا مطمئن هستید تمام موارد لیست خرید پاک شوند؟')) {
+                shoppingList = [];
+                saveShoppingList();
+                renderShoppingList();
+            }
+        }
+
+
+        // ========================================================
+        //  سیستم اقیانوس: لاک‌پشت، عروس دریایی، کوسه و سفره‌ماهی
+        // ========================================================
+        const canvas = document.getElementById('canvas-aquarium');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const fishes = [];
+        const sharks = [];
+        const jellies = [];
+        const rays = [];
+        const bubbles = [];
+        const MAX_FISHES = 45;
+
+        let motherJelly = {
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+            r: 52, 
+            vx: 0.16, 
+            vy: -0.10,
+            phase: 0,
+            pulseFactor: 1
+        };
+
+        // 🐢 کلاس جدید و ارتقایافته لاک‌پشت دریایی واقع‌گرایانه
+        class SeaTurtle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * (canvas.height * 0.6) + canvas.height * 0.2;
+                this.vx = 0.5 + Math.random() * 0.3; // حرکت آرام و باوقار
+                this.vy = (Math.random() - 0.5) * 0.2;
+                this.size = 42;
+                this.flipperPhase = 0;
+            }
+
+            update() {
+                this.flipperPhase += 0.025;
+                this.x += this.vx;
+                this.y += Math.sin(this.flipperPhase * 0.5) * 0.2;
+
+                if (this.x > canvas.width + 120) {
+                    this.x = -120;
+                    this.y = Math.random() * (canvas.height * 0.6) + canvas.height * 0.2;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                const flipperAngle = Math.sin(this.flipperPhase) * 0.4;
+
+                // ۱. باله‌های عقبی
+                ctx.fillStyle = '#224d38';
+                ctx.beginPath();
+                ctx.ellipse(-26, -16, 15, 7, -0.35, 0, Math.PI * 2);
+                ctx.ellipse(-26, 16, 15, 7, 0.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                // ۲. دم کوچک
+                ctx.beginPath();
+                ctx.moveTo(-35, 0);
+                ctx.lineTo(-44, -3);
+                ctx.lineTo(-44, 3);
+                ctx.closePath();
+                ctx.fill();
+
+                // ۳. سر و گردن
+                ctx.fillStyle = '#387858';
+                ctx.beginPath();
+                ctx.ellipse(34, 0, 14, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // پوزه و چانه
+                ctx.fillStyle = '#2d5e45';
+                ctx.beginPath();
+                ctx.arc(42, 2, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // چشم لاک‌پشت
+                ctx.fillStyle = '#0a1a12';
+                ctx.beginPath();
+                ctx.arc(38, -4, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(39, -4.8, 0.8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // ۴. باله‌های جلویی بزرگ (هنگام شنا)
+                // باله بالا
+                ctx.save();
+                ctx.rotate(-0.3 + flipperAngle);
+                ctx.fillStyle = '#30694d';
+                ctx.beginPath();
+                ctx.moveTo(10, -10);
+                ctx.bezierCurveTo(25, -35, 5, -55, -15, -45);
+                ctx.bezierCurveTo(-5, -30, -5, -18, -10, -10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                // باله پایین
+                ctx.save();
+                ctx.rotate(0.3 - flipperAngle);
+                ctx.fillStyle = '#30694d';
+                ctx.beginPath();
+                ctx.moveTo(10, 10);
+                ctx.bezierCurveTo(25, 35, 5, 55, -15, 45);
+                ctx.bezierCurveTo(-5, 30, -5, 18, -10, 10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                // ۵. لاک اصلی (Carapace) - گرادیان و شکل واقع‌گرایانه
+                const shellGlow = ctx.createRadialGradient(-5, 0, 5, 0, 0, this.size);
+                shellGlow.addColorStop(0, '#785328');
+                shellGlow.addColorStop(0.6, '#4a3319');
+                shellGlow.addColorStop(1, '#23180c');
+                
+                ctx.fillStyle = shellGlow;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.size, this.size * 0.75, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // حاشیه بیرونی لاک (Scutes حاشیه‌ای)
+                ctx.strokeStyle = '#b88646';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // ۶. الگوی زرهی شش‌ضلعی روی لاک
+                ctx.strokeStyle = 'rgba(230, 180, 115, 0.45)';
+                ctx.lineWidth = 1.8;
+                ctx.fillStyle = 'rgba(120, 80, 35, 0.3)';
+
+                // صفحه مرکزی ۱
+                ctx.beginPath();
+                ctx.ellipse(8, 0, 11, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // صفحه مرکزی ۲
+                ctx.beginPath();
+                ctx.ellipse(-12, 0, 10, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // صفحه‌های کناری بالا و پایین
+                ctx.beginPath();
+                ctx.ellipse(0, -14, 10, 6, 0.2, 0, Math.PI * 2);
+                ctx.ellipse(0, 14, 10, 6, -0.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.ellipse(-18, -12, 8, 5, -0.2, 0, Math.PI * 2);
+                ctx.ellipse(-18, 12, 8, 5, 0.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // بازتاب نور اقیانوس روی لاک
+                ctx.fillStyle = 'rgba(165, 216, 243, 0.15)';
+                ctx.beginPath();
+                ctx.ellipse(5, -6, this.size * 0.6, this.size * 0.3, -0.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        const turtle = new SeaTurtle();
+
+        // کلیک روی عناصر اکوسیستم
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            // ۱. کلیک روی لاک‌پشت برای باز کردن لیست خرید
+            const dxTurtle = mouseX - turtle.x;
+            const dyTurtle = mouseY - turtle.y;
+            if (Math.hypot(dxTurtle, dyTurtle) < turtle.size * 1.5) {
+                openShoppingModal();
+                return;
+            }
+
+            // ۲. کلیک روی کوسه‌ها برای آزاد کردن ماهی‌ها
+            for (let i = 0; i < sharks.length; i++) {
+                const shark = sharks[i];
+                const dx = mouseX - shark.x;
+                const dy = mouseY - shark.y;
+                const hitRadius = shark.size * (1 + shark.bellyFat * 0.8);
+                if (Math.hypot(dx, dy) < hitRadius) {
+                    shark.vomitFishes();
+                    return;
+                }
+            }
+
+            // ۳. کلیک روی عروس دریایی بزرگ برای حالت Zen
+            if (isAppClosed) {
+                const dx = mouseX - motherJelly.x;
+                const dy = mouseY - motherJelly.y;
+                if (Math.hypot(dx, dy) < motherJelly.r * 1.6) {
+                    toggleZenMode(); 
+                }
+            }
+        });
+
+        class Minnow {
+            constructor(x, y, vx, vy) {
+                this.x = x !== undefined ? x : Math.random() * canvas.width;
+                this.y = y !== undefined ? y : Math.random() * canvas.height;
+                this.vx = vx !== undefined ? vx : (Math.random() - 0.5) * 1.5;
+                this.vy = vy !== undefined ? vy : (Math.random() - 0.5) * 1.5;
+                this.size = 5 + Math.random() * 3;
+                this.color = `hsl(${190 + Math.random() * 25}, 85%, 65%)`; 
+                this.maxSpeed = 1.1; 
+                this.tailPhase = Math.random() * 100;
+                this.burstMode = x !== undefined ? 60 : 0; 
+            }
+
+            update() {
+                this.tailPhase += 0.2;
+
+                if (this.burstMode > 0) {
+                    this.burstMode--;
+                    this.maxSpeed = 2.5; 
+                } else {
+                    this.maxSpeed = 1.1; 
+                }
+
+                let separationX = 0, separationY = 0;
+                let alignmentX = 0, alignmentY = 0;
+                let cohesionX = 0, cohesionY = 0;
+                let sepCount = 0, groupCount = 0;
+
+                const sepRadius = 25;
+                const groupRadius = 60;
+
+                for (let i = 0; i < fishes.length; i++) {
+                    const other = fishes[i];
+                    if (other === this) continue;
+
+                    const dx = other.x - this.x;
+                    const dy = other.y - this.y;
+                    const distSq = dx * dx + dy * dy;
+
+                    if (distSq < groupRadius * groupRadius) {
+                        groupCount++;
+                        alignmentX += other.vx;
+                        alignmentY += other.vy;
+                        cohesionX += other.x;
+                        cohesionY += other.y;
+
+                        if (distSq < sepRadius * sepRadius && distSq > 0) {
+                            const d = Math.sqrt(distSq);
+                            separationX += (this.x - other.x) / d;
+                            separationY += (this.y - other.y) / d;
+                            sepCount++;
+                        }
+                    }
+                }
+
+                if (sepCount > 0) {
+                    this.vx += (separationX / sepCount) * 0.15;
+                    this.vy += (separationY / sepCount) * 0.15;
+                }
+                if (groupCount > 0 && this.burstMode === 0) {
+                    this.vx += (alignmentX / groupCount) * 0.04;
+                    this.vy += (alignmentY / groupCount) * 0.04;
+                    cohesionX /= groupCount;
+                    cohesionY /= groupCount;
+                    this.vx += (cohesionX - this.x) * 0.012;
+                    this.vy += (cohesionY - this.y) * 0.012;
+                }
+
+                for (let i = 0; i < sharks.length; i++) {
+                    const shark = sharks[i];
+                    const dx = this.x - shark.x;
+                    const dy = this.y - shark.y;
+                    const distSq = dx * dx + dy * dy;
+
+                    if (distSq < 22500) { 
+                        const dist = Math.sqrt(distSq);
+                        this.vx += (dx / dist) * 1.8;
+                        this.vy += (dy / dist) * 1.8;
+                        this.maxSpeed = 2.8; 
+                    }
+                }
+
+                const speed = Math.hypot(this.vx, this.vy);
+                if (speed > this.maxSpeed) {
+                    this.vx = (this.vx / speed) * this.maxSpeed;
+                    this.vy = (this.vy / speed) * this.maxSpeed;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < -20) this.x = canvas.width + 20;
+                if (this.x > canvas.width + 20) this.x = -20;
+                if (this.y < -20) this.y = canvas.height + 20;
+                if (this.y > canvas.height + 20) this.y = -20;
+            }
+
+            draw() {
+                const angle = Math.atan2(this.vy, this.vx);
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(angle);
+
+                const tailWiggle = Math.sin(this.tailPhase) * 3;
+
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.size, this.size * 0.45, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(-this.size, 0);
+                ctx.lineTo(-this.size * 1.5, -this.size * 0.4 + tailWiggle);
+                ctx.lineTo(-this.size * 1.5, this.size * 0.4 + tailWiggle);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        class Shark {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 2.5; 
+                this.vy = (Math.random() - 0.5) * 2.5; 
+                this.size = 50; 
+                this.isChasing = false; 
+                this.maxSpeed = 2.8; 
+                this.tailPhase = Math.random() * 100;
+                this.bellyFat = 0; 
+                this.eatenCount = 0; 
+            }
+
+            update() {
+                this.tailPhase += 0.08 + (this.bellyFat * 0.02); 
+
+                let targetY = canvas.height * 0.45; 
+                if (this.bellyFat > 0.1) {
+                    targetY = canvas.height * (0.6 + this.bellyFat * 0.35);
+                    if (targetY > canvas.height - 80) targetY = canvas.height - 80;
+                }
+
+                const gravityStrength = this.bellyFat * 0.05;
+                this.vy += (this.y < targetY) ? gravityStrength : -gravityStrength * 0.2;
+
+                let target = null;
+                let minDistSq = 75000; 
+
+                for (let i = 0; i < fishes.length; i++) {
+                    const fish = fishes[i];
+                    const dx = fish.x - this.x;
+                    const dy = fish.y - this.y;
+                    const distSq = dx * dx + dy * dy;
+
+                    if (distSq < minDistSq) {
+                        minDistSq = distSq;
+                        target = fish;
+                    }
+                }
+
+                if (target) {
+                    this.isChasing = true;
+                    const angleToTarget = Math.atan2(target.y - this.y, target.x - this.x);
+                    
+                    const accel = 0.25 - (this.bellyFat * 0.05); 
+                    this.vx += Math.cos(angleToTarget) * Math.max(0.04, accel);
+                    this.vy += Math.sin(angleToTarget) * Math.max(0.04, accel);
+                    
+                    this.maxSpeed = 4.5 - (this.bellyFat * 1.5); 
+                    if (this.maxSpeed < 1.2) this.maxSpeed = 1.2;
+
+                    const hitRange = 1200 + (this.bellyFat * 500);
+                    if (minDistSq < hitRange) { 
+                        const index = fishes.indexOf(target);
+                        if (index > -1) {
+                            fishes.splice(index, 1);
+                            this.eatenCount++;
+                            if (this.bellyFat < 1.3) {
+                                this.bellyFat += 0.12; 
+                            }
+                            for (let i = 0; i < 5; i++) {
+                                bubbles.push(new Bubble(this.x + Math.cos(angleToTarget) * 20, this.y + Math.sin(angleToTarget) * 20, true));
+                            }
+                        }
+                    }
+                } else {
+                    this.isChasing = false;
+                    this.maxSpeed = 2.8 - (this.bellyFat * 0.9); 
+                    if (this.maxSpeed < 0.9) this.maxSpeed = 0.9;
+                    
+                    if (Math.random() < 0.012) {
+                        const randomAngle = Math.random() * Math.PI * 2;
+                        this.vx += Math.cos(randomAngle) * 0.3;
+                        this.vy += Math.sin(randomAngle) * 0.3;
+                    }
+                }
+
+                const speed = Math.hypot(this.vx, this.vy);
+                if (speed > this.maxSpeed) {
+                    this.vx = (this.vx / speed) * this.maxSpeed;
+                    this.vy = (this.vy / speed) * this.maxSpeed;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                const margin = 60;
+                if (this.x < -margin) this.x = canvas.width + margin;
+                if (this.x > canvas.width + margin) this.x = -margin;
+                if (this.y < 30) { this.y = 30; this.vy = Math.abs(this.vy) * 0.5; }
+                if (this.y > canvas.height - 30) { this.y = canvas.height - 30; this.vy = -Math.abs(this.vy) * 0.5; }
+            }
+
+            vomitFishes() {
+                if (this.eatenCount === 0) return;
+
+                const countToRelease = this.eatenCount;
+                this.eatenCount = 0;
+                this.bellyFat = 0; 
+
+                for (let i = 0; i < countToRelease; i++) {
+                    const angle = (i / countToRelease) * Math.PI * 2 + Math.random();
+                    const speed = 3.5 + Math.random() * 2;
+                    const vx = Math.cos(angle) * speed;
+                    const vy = Math.sin(angle) * speed;
+                    
+                    fishes.push(new Minnow(this.x + Math.cos(angle) * 35, this.y + Math.sin(angle) * 35, vx, vy));
+                }
+
+                for (let i = 0; i < 15; i++) {
+                    bubbles.push(new Bubble(this.x, this.y, true));
+                }
+            }
+
+            draw() {
+                const angle = Math.atan2(this.vy, this.vx);
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(angle);
+
+                const tailWiggle = Math.sin(this.tailPhase) * (6 - this.bellyFat * 2);
+                const neonColor = this.isChasing ? '#ff3333' : '#00e5ff';
+                const bodyDark = '#0b132b'; 
+                const bodyLight = '#1c2541';
+
+                const fatScaleY = 1 + this.bellyFat * 0.75; 
+                const fatScaleX = 1 + this.bellyFat * 0.25;
+
+                if (this.bellyFat > 0.1) {
+                    ctx.save();
+                    const bellyGlow = ctx.createRadialGradient(-5, 0, 2, -5, 0, this.size * 0.6 * fatScaleY);
+                    bellyGlow.addColorStop(0, 'rgba(0, 229, 255, 0.2)');
+                    bellyGlow.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = bellyGlow;
+                    ctx.beginPath();
+                    ctx.ellipse(-5, 0, this.size * 0.7 * fatScaleX, this.size * 0.55 * fatScaleY, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                ctx.fillStyle = bodyDark;
+                ctx.beginPath();
+                ctx.moveTo(this.size * fatScaleX, 0); 
+                ctx.lineTo(this.size * 0.4 * fatScaleX, -this.size * 0.3 * fatScaleY);
+                ctx.lineTo(-this.size * 0.5, -this.size * 0.25 * fatScaleY);
+                ctx.lineTo(-this.size, 0); 
+                ctx.lineTo(-this.size * 0.5, this.size * 0.25 * fatScaleY);
+                ctx.lineTo(this.size * 0.4 * fatScaleX, this.size * 0.3 * fatScaleY);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = bodyLight;
+                ctx.beginPath();
+                ctx.moveTo(this.size * 0.7 * fatScaleX, 0);
+                ctx.lineTo(this.size * 0.2 * fatScaleX, -this.size * 0.18 * fatScaleY);
+                ctx.lineTo(-this.size * 0.4, -this.size * 0.15 * fatScaleY);
+                ctx.lineTo(-this.size * 0.4, this.size * 0.15 * fatScaleY);
+                ctx.lineTo(this.size * 0.2 * fatScaleX, this.size * 0.18 * fatScaleY);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = neonColor;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(this.size * 0.6 * fatScaleX, 0);
+                ctx.lineTo(-this.size * 0.6, 0);
+                ctx.stroke();
+
+                ctx.fillStyle = bodyDark;
+                ctx.beginPath();
+                ctx.moveTo(-this.size * 0.1, 0);
+                ctx.lineTo(-this.size * 0.6, -this.size * 0.75 * fatScaleY);
+                ctx.lineTo(-this.size * 0.4, 0);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(this.size * 0.2 * fatScaleX, this.size * 0.15 * fatScaleY);
+                ctx.lineTo(-this.size * 0.3, this.size * 0.85 * fatScaleY);
+                ctx.lineTo(-this.size * 0.1, this.size * 0.15 * fatScaleY);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.strokeStyle = neonColor;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(this.size * 0.1 * fatScaleX, this.size * 0.15 * fatScaleY);
+                ctx.lineTo(-this.size * 0.22, this.size * 0.75 * fatScaleY);
+                ctx.stroke();
+
+                ctx.fillStyle = bodyDark;
+                ctx.beginPath();
+                ctx.moveTo(this.size * 0.2 * fatScaleX, -this.size * 0.15 * fatScaleY);
+                ctx.lineTo(-this.size * 0.3, -this.size * 0.85 * fatScaleY);
+                ctx.lineTo(-this.size * 0.1, -this.size * 0.15 * fatScaleY);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(this.size * 0.1 * fatScaleX, -this.size * 0.15 * fatScaleY);
+                ctx.lineTo(-this.size * 0.22, -this.size * 0.75 * fatScaleY);
+                ctx.stroke();
+
+                ctx.fillStyle = neonColor;
+                ctx.beginPath();
+                ctx.moveTo(-this.size, 0);
+                ctx.lineTo(-this.size * 1.5 + tailWiggle, -this.size * 0.65 + tailWiggle);
+                ctx.lineTo(-this.size * 1.35 + tailWiggle, 0);
+                ctx.lineTo(-this.size * 1.5 + tailWiggle, this.size * 0.65 + tailWiggle);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = neonColor;
+                ctx.beginPath();
+                ctx.arc(this.size * 0.62 * fatScaleX, -this.size * 0.1 * fatScaleY, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        class Jellyfish {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + 50;
+                this.r = 12 + Math.random() * 8;
+                this.speed = 0.4 + Math.random() * 0.4;
+                this.phase = Math.random() * 100;
+                this.color = `hsla(${270 + Math.random() * 40}, 90%, 70%, 0.35)`; 
+            }
+
+            update() {
+                this.phase += 0.04;
+                const pulse = Math.sin(this.phase);
+                this.y -= this.speed * (1.2 + pulse);
+                this.x += Math.cos(this.phase * 0.5) * 0.3;
+
+                if (this.y < -this.r * 2) {
+                    this.y = canvas.height + 50;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                const currentPulse = 1 + Math.sin(this.phase) * 0.15;
+
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.r * currentPulse, Math.PI, 0, false);
+                ctx.quadraticCurveTo(this.x + this.r * currentPulse, this.y + 8, this.x, this.y + 4);
+                ctx.quadraticCurveTo(this.x - this.r * currentPulse, this.y + 8, this.x - this.r * currentPulse, this.y);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 1.2;
+                for (let i = -2; i <= 2; i++) {
+                    const startX = this.x + (i * (this.r * 0.35));
+                    ctx.beginPath();
+                    ctx.moveTo(startX, this.y + 4);
+                    
+                    const cp1x = startX + Math.sin(this.phase + i) * 8;
+                    const cp1y = this.y + this.r * 1.2;
+                    const cp2x = startX - Math.sin(this.phase + i) * 8;
+                    const cp2y = this.y + this.r * 2.2;
+                    const endX = startX + Math.sin(this.phase * 0.8) * 4;
+                    const endY = this.y + this.r * 3.2;
+
+                    ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        function updateMotherJelly() {
+            motherJelly.phase += 0.025; 
+            motherJelly.pulseFactor = 1 + Math.sin(motherJelly.phase) * 0.1;
+
+            motherJelly.x += motherJelly.vx;
+            motherJelly.y += motherJelly.vy;
+
+            const pad = 100;
+            if (motherJelly.x < pad) { motherJelly.vx = Math.abs(motherJelly.vx); }
+            if (motherJelly.x > canvas.width - pad) { motherJelly.vx = -Math.abs(motherJelly.vx); }
+            if (motherJelly.y < pad) { motherJelly.vy = Math.abs(motherJelly.vy); }
+            if (motherJelly.y > canvas.height - pad) { motherJelly.vy = -Math.abs(motherJelly.vy); }
+
+            if (isAppClosed) {
+                panel.style.left = `${motherJelly.x}px`;
+                panel.style.top = `${motherJelly.y}px`;
+            }
+        }
+
+        function drawMotherJelly() {
+            ctx.save();
+            const px = motherJelly.x;
+            const py = motherJelly.y;
+            const r = motherJelly.r * motherJelly.pulseFactor;
+
+            const glow = ctx.createRadialGradient(px, py, 5, px, py, r * 2.5);
+            glow.addColorStop(0, 'rgba(255, 191, 0, 0.22)');
+            glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(px, py, r * 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(75, 50, 10, 0.45)';
+            ctx.strokeStyle = '#ffb300'; 
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(px, py, r, Math.PI, 0, false);
+            ctx.quadraticCurveTo(px + r, py + 15, px, py + 10);
+            ctx.quadraticCurveTo(px - r, py + 15, px - r, py);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.6)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(px, py, r * 0.6, Math.PI, 0, false);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(255, 179, 0, 0.55)';
+            ctx.lineWidth = 2.2;
+            for (let i = -3; i <= 3; i++) {
+                const startX = px + (i * (r * 0.28));
+                ctx.beginPath();
+                ctx.moveTo(startX, py + 10);
+                
+                const cp1x = startX + Math.sin(motherJelly.phase + i) * 12;
+                const cp1y = py + r * 1.3;
+                const cp2x = startX - Math.sin(motherJelly.phase + i) * 12;
+                const cp2y = py + r * 2.3;
+                const endX = startX + Math.sin(motherJelly.phase * 0.7) * 6;
+                const endY = py + r * 3.4;
+
+                ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        class CyberRay {
+            constructor() {
+                this.x = -150;
+                this.y = canvas.height - 150 - Math.random() * 150; 
+                this.speed = 0.8 + Math.random() * 0.5;
+                this.width = 65;
+                this.wavePhase = Math.random() * 100;
+            }
+
+            update() {
+                this.wavePhase += 0.05;
+                this.x += this.speed;
+                this.y += Math.sin(this.wavePhase) * 0.3; 
+
+                if (this.x > canvas.width + 150) {
+                    this.x = -150;
+                    this.y = canvas.height - 150 - Math.random() * 150;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                const wingWave = Math.sin(this.wavePhase) * 8;
+
+                ctx.fillStyle = '#0a152d';
+                ctx.beginPath();
+                ctx.moveTo(40, 0); 
+                ctx.quadraticCurveTo(0, -25 + wingWave, -25, -5); 
+                ctx.lineTo(-30, 0); 
+                ctx.quadraticCurveTo(0, 25 - wingWave, -25, 5); 
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = '#e024ff';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(30, 0);
+                ctx.lineTo(-15, -12 + wingWave * 0.5);
+                ctx.moveTo(30, 0);
+                ctx.lineTo(-15, 12 - wingWave * 0.5);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#e024ff';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(-30, 0);
+                ctx.quadraticCurveTo(-50, Math.sin(this.wavePhase)*10, -80, Math.sin(this.wavePhase + 1)*15);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        }
+
+        class Bubble {
+            constructor(x, y, isBust = false) {
+                this.x = x || Math.random() * canvas.width;
+                this.y = y || canvas.height + 20;
+                this.r = isBust ? 1 + Math.random() * 25 / 10 : 1.5 + Math.random() * 4;
+                this.speed = 1.0 + Math.random() * 1.5;
+                this.opacity = 0.15 + Math.random() * 0.25;
+                this.drift = (Math.random() - 0.5) * 0.3;
+            }
+            update() {
+                this.y -= this.speed;
+                this.x += this.drift;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.strokeStyle = '#a5d8f3';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        for (let i = 0; i < MAX_FISHES; i++) {
+            fishes.push(new Minnow());
+        }
+
+        sharks.push(new Shark()); 
+        sharks.push(new Shark()); 
+
+        for (let i = 0; i < 3; i++) {
+            jellies.push(new Jellyfish());
+            jellies[i].y = Math.random() * canvas.height;
+        }
+
+        for (let i = 0; i < 2; i++) {
+            rays.push(new CyberRay());
+            rays[i].x = Math.random() * canvas.width;
+        }
+
+        setInterval(() => {
+            if (fishes.length < MAX_FISHES) {
+                fishes.push(new Minnow());
+            }
+        }, 1200);
+
+        function loop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (Math.random() < 0.03) bubbles.push(new Bubble());
+            for (let i = bubbles.length - 1; i >= 0; i--) {
+                const b = bubbles[i];
+                b.update();
+                b.draw();
+                if (b.y < -20) bubbles.splice(i, 1);
+            }
+
+            for (let i = 0; i < jellies.length; i++) {
+                jellies[i].update();
+                jellies[i].draw();
+            }
+
+            updateMotherJelly();
+            drawMotherJelly();
+
+            for (let i = 0; i < rays.length; i++) {
+                rays[i].update();
+                rays[i].draw();
+            }
+
+            // رسم و بروزرسانی لاک‌پشت
+            turtle.update();
+            turtle.draw();
+
+            for (let i = 0; i < fishes.length; i++) {
+                fishes[i].update();
+                fishes[i].draw();
+            }
+
+            for (let i = 0; i < sharks.length; i++) {
+                sharks[i].update();
+                sharks[i].draw();
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>
